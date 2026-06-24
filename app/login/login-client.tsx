@@ -105,12 +105,7 @@ export default function LoginClient() {
             </Button>
           </form>
 
-          <div className="mt-6 rounded-lg border bg-muted/50 p-3 text-xs text-muted-foreground">
-            <p className="mb-1 font-medium">Demo accounts:</p>
-            <p>Secretariat: <code className="rounded bg-background px-1">sg@mismun.org</code> / <code className="rounded bg-background px-1">admin123</code></p>
-            <p>Chair: <code className="rounded bg-background px-1">alice@mismun.org</code> / <code className="rounded bg-background px-1">chair123</code></p>
-            <p>Delegate: <code className="rounded bg-background px-1">india-aarav</code> / <code className="rounded bg-background px-1">delegate123</code></p>
-          </div>
+
         </CardContent>
       </Card>
     </div>
