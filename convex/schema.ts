@@ -135,6 +135,7 @@ export default defineSchema({
         key: v.string(),
         label: v.string(),
         icon: v.optional(v.string()),
+        maxMarks: v.optional(v.number()),
       }),
     ),
   })

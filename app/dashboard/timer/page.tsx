@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select"
 import { toast } from "sonner"
 import { useState, useEffect, useRef } from "react"
+import { useSearchParams } from "next/navigation"
 
 const formatTime = (s: number) => {
   const mins = Math.floor(Math.abs(s) / 60)
@@ -46,7 +47,10 @@ const SPEECH_TYPES_MAP: Record<string, string> = {
 export default function TimerPage() {
   const token = useToken()
   const { user } = useAuth()
-  const committeeId = user?.committee?._id
+  const searchParams = useSearchParams()
+  const isAdmin = user?.role === "super_admin" || user?.role === "secretariat"
+  // Allow super_admin/secretariat to override committee via search param
+  const committeeId = (isAdmin && searchParams.get("committeeId")) || user?.committee?._id
 
   const [speechType, setSpeechType] = useState<string>("gsl")
   const [customDuration, setCustomDuration] = useState("60")

@@ -5,11 +5,11 @@ import { requireCommitteeAccess, requireRole } from "./auth"
 // ─── Default scheme (used when committee has no custom scheme) ─
 
 export const DEFAULT_CATEGORIES = [
-  { key: "research", label: "Research", icon: "ri-book-line" },
-  { key: "diplomacy", label: "Diplomacy", icon: "ri-handshake-line" },
-  { key: "speaking", label: "Speaking", icon: "ri-question-answer-line" },
-  { key: "participation", label: "Participation", icon: "ri-group-line" },
-  { key: "negotiation", label: "Negotiation", icon: "ri-scales-line" },
+  { key: "research", label: "Research", icon: "ri-book-line", maxMarks: 100 },
+  { key: "diplomacy", label: "Diplomacy", icon: "ri-handshake-line", maxMarks: 100 },
+  { key: "speaking", label: "Speaking", icon: "ri-question-answer-line", maxMarks: 100 },
+  { key: "participation", label: "Participation", icon: "ri-group-line", maxMarks: 100 },
+  { key: "negotiation", label: "Negotiation", icon: "ri-scales-line", maxMarks: 100 },
 ]
 
 // ─── Scoring Scheme Management ─────────────────────────────────
@@ -40,6 +40,7 @@ export const saveScheme = mutation({
         key: v.string(),
         label: v.string(),
         icon: v.optional(v.string()),
+        maxMarks: v.optional(v.number()),
       }),
     ),
   },
@@ -87,8 +88,17 @@ export const setScore = mutation({
   handler: async (ctx, args) => {
     const { user } = await requireCommitteeAccess(ctx, args.token, args.committeeId)
 
-    if (args.score < 0 || args.score > 100) {
-      throw new Error("Score must be between 0 and 100")
+    // Look up scheme to get dynamic maxMarks for this category
+    const scheme = await ctx.db
+      .query("scoringSchemes")
+      .withIndex("by_committee", (q) => q.eq("committeeId", args.committeeId))
+      .first()
+    const categories = scheme?.categories ?? DEFAULT_CATEGORIES
+    const catDef = categories.find((c: any) => c.key === args.category)
+    const maxMarks = catDef?.maxMarks ?? 100
+
+    if (args.score < 0 || args.score > maxMarks) {
+      throw new Error(`Score must be between 0 and ${maxMarks}`)
     }
 
     const existing = await ctx.db
@@ -175,10 +185,12 @@ export const getByCommittee = query({
 
       const scoreMap: Record<string, number> = {}
       let total = 0
+      let totalPossible = 0
       for (const cat of categories) {
         const s = delegateScores.find((s) => s.category === cat.key)
         scoreMap[cat.key] = s?.score ?? 0
         total += s?.score ?? 0
+        totalPossible += cat.maxMarks ?? 100
       }
 
       return {
@@ -188,6 +200,7 @@ export const getByCommittee = query({
         countryCode: d.countryCode,
         ...scoreMap,
         total,
+        totalPossible,
         average: categories.length > 0 ? Math.round(total / categories.length) : 0,
         scores: delegateScores,
       }
@@ -228,10 +241,12 @@ export const getRanking = query({
 
       const scoreMap: Record<string, number> = {}
       let total = 0
+      let totalPossible = 0
       for (const cat of categories) {
         const s = delegateScores.find((s: any) => s.category === cat.key)
         scoreMap[cat.key] = s?.score ?? 0
         total += s?.score ?? 0
+        totalPossible += cat.maxMarks ?? 100
       }
 
       return {
@@ -241,6 +256,7 @@ export const getRanking = query({
         countryCode: d.countryCode,
         ...scoreMap,
         total,
+        totalPossible,
         average: categories.length > 0 ? Math.round(total / categories.length) : 0,
         scores: delegateScores,
       }

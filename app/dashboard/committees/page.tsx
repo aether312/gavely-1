@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation } from "convex/react"
 import { api } from "@/convex/_generated/api"
-import { useToken } from "@/hooks/use-auth"
+import { useAuth, useToken } from "@/hooks/use-auth"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -16,10 +16,13 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import Link from "next/link"
 import { toast } from "sonner"
 
 export default function CommitteesPage() {
   const token = useToken()
+  const { user } = useAuth()
+  const isSuperAdmin = user?.role === "super_admin" || user?.role === "secretariat"
   const committees = useQuery(
     api.committees.list,
     token ? { token } : "skip",
@@ -178,6 +181,14 @@ export default function CommitteesPage() {
                 <i className="ri-team-line text-xs" />
                 {c.delegateCount} delegates
               </div>
+              {isSuperAdmin && (
+                <Link href={`/dashboard/committee-view/${c._id}`} className="block mt-3">
+                  <Button variant="outline" size="sm" className="w-full">
+                    <i className="ri-dashboard-line mr-1.5" />
+                    View Dashboard
+                  </Button>
+                </Link>
+              )}
             </CardContent>
           </Card>
         ))}

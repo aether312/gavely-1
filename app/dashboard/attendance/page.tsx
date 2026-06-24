@@ -16,11 +16,15 @@ import {
 } from "@/components/ui/select"
 import { toast } from "sonner"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
 
 export default function AttendancePage() {
   const token = useToken()
   const { user } = useAuth()
-  const committeeId = user?.committee?._id
+  const searchParams = useSearchParams()
+  const isAdmin = user?.role === "super_admin" || user?.role === "secretariat"
+  // Allow super_admin/secretariat to override committee via search param
+  const committeeId = (isAdmin && searchParams.get("committeeId")) || user?.committee?._id
 
   const [selectedSession, setSelectedSession] = useState<string>("")
   const [selectedStatus, setSelectedStatus] = useState<string>("present")

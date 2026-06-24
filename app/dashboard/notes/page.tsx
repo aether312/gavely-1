@@ -5,13 +5,18 @@ import { api } from "@/convex/_generated/api"
 import { useAuth, useToken } from "@/hooks/use-auth"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
 import { useState } from "react"
+import { useSearchParams } from "next/navigation"
 
 export default function NotesPage() {
   const token = useToken()
   const { user } = useAuth()
-  const committeeId = user?.committee?._id
+  const searchParams = useSearchParams()
+  const isAdmin = user?.role === "super_admin" || user?.role === "secretariat"
+  // Allow super_admin/secretariat to override committee via search param
+  const committeeId = (isAdmin && searchParams.get("committeeId")) || user?.committee?._id
 
   const notes = useQuery(
     api.notes.getByCommittee,
@@ -45,11 +50,21 @@ export default function NotesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Chair Notes</h1>
-        <p className="text-sm text-muted-foreground">
-          Private notes visible only to Chairs and Secretariat
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Chair Notes</h1>
+          <p className="text-sm text-muted-foreground">
+            Private notes visible only to Chairs and Secretariat
+          </p>
+        </div>
+        {isAdmin && committeeId && (
+          <div className="text-sm text-muted-foreground">
+            <Badge variant="outline">
+              <i className="ri-group-line mr-1" />
+              Viewing committee notes
+            </Badge>
+          </div>
+        )}
       </div>
 
       {notes && notes.length > 0 ? (

@@ -64,7 +64,40 @@ export const getById = query({
       "head_oc",
       "organizing_committee",
     ])
-    return await ctx.db.get(args.committeeId)
+
+    const c = await ctx.db.get(args.committeeId)
+    if (!c) return null
+
+    const delegateCount = await ctx.db
+      .query("delegates")
+      .withIndex("by_committee", (q) => q.eq("committeeId", c._id))
+      .collect()
+      .then((d) => d.length)
+
+    let chair = null
+    if (c.chairId) {
+      const u = await ctx.db.get(c.chairId)
+      if (u) chair = { _id: u._id, name: u.name }
+    }
+
+    let viceChair = null
+    if (c.viceChairId) {
+      const u = await ctx.db.get(c.viceChairId)
+      if (u) viceChair = { _id: u._id, name: u.name }
+    }
+
+    return {
+      _id: c._id,
+      name: c.name,
+      shortName: c.shortName,
+      description: c.description,
+      room: c.room,
+      isCrisis: c.isCrisis,
+      isActive: c.isActive,
+      chair,
+      viceChair,
+      delegateCount,
+    }
   },
 })
 

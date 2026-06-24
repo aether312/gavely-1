@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation } from "convex/react"
 import { api } from "@/convex/_generated/api"
-import { useToken } from "@/hooks/use-auth"
+import { useAuth, useToken } from "@/hooks/use-auth"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -24,10 +24,15 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
+import { useSearchParams } from "next/navigation"
 
 export default function DelegatesPage() {
   const token = useToken()
-  const delegates = useQuery(api.delegates.list, token ? { token } : "skip")
+  const { user } = useAuth()
+  const searchParams = useSearchParams()
+  const isAdmin = user?.role === "super_admin" || user?.role === "secretariat"
+  const committeeFilter = isAdmin ? (searchParams.get("committeeId") || undefined) : undefined
+  const delegates = useQuery(api.delegates.list, token ? { token, committeeId: committeeFilter as any } : "skip")
   const committees = useQuery(api.committees.list, token ? { token } : "skip")
   const createDelegate = useMutation(api.delegates.create)
 

@@ -61,7 +61,7 @@ export default function ScoringPage() {
 
   // Scheme editor
   const [schemeOpen, setSchemeOpen] = useState(false)
-  const [editingCategories, setEditingCategories] = useState<{ key: string; label: string; icon: string }[]>([])
+  const [editingCategories, setEditingCategories] = useState<{ key: string; label: string; icon: string; maxMarks: number }[]>([])
   const [savingScheme, setSavingScheme] = useState(false)
 
   // Icon options for category selection
@@ -94,6 +94,7 @@ export default function ScoringPage() {
       key: cat.key,
       label: cat.label,
       icon: cat.icon ?? "ri-star-line",
+      maxMarks: cat.maxMarks ?? 100,
     }))
   }, [scheme])
 
@@ -104,15 +105,16 @@ export default function ScoringPage() {
           key: cat.key,
           label: cat.label,
           icon: cat.icon ?? "ri-star-line",
+          maxMarks: cat.maxMarks ?? 100,
         })),
       )
     } else {
       setEditingCategories([
-        { key: "research", label: "Research", icon: "ri-book-line" },
-        { key: "diplomacy", label: "Diplomacy", icon: "ri-handshake-line" },
-        { key: "speaking", label: "Speaking", icon: "ri-question-answer-line" },
-        { key: "participation", label: "Participation", icon: "ri-group-line" },
-        { key: "negotiation", label: "Negotiation", icon: "ri-scales-line" },
+        { key: "research", label: "Research", icon: "ri-book-line", maxMarks: 100 },
+        { key: "diplomacy", label: "Diplomacy", icon: "ri-handshake-line", maxMarks: 100 },
+        { key: "speaking", label: "Speaking", icon: "ri-question-answer-line", maxMarks: 100 },
+        { key: "participation", label: "Participation", icon: "ri-group-line", maxMarks: 100 },
+        { key: "negotiation", label: "Negotiation", icon: "ri-scales-line", maxMarks: 100 },
       ])
     }
     setSchemeOpen(true)
@@ -122,7 +124,7 @@ export default function ScoringPage() {
     const idx = editingCategories.length + 1
     setEditingCategories([
       ...editingCategories,
-      { key: `category_${idx}`, label: "", icon: "ri-star-line" },
+      { key: `category_${idx}`, label: "", icon: "ri-star-line", maxMarks: 100 },
     ])
   }
 
@@ -134,7 +136,7 @@ export default function ScoringPage() {
     setEditingCategories(editingCategories.filter((_, i) => i !== index))
   }
 
-  function updateCategory(index: number, field: string, value: string) {
+  function updateCategory(index: number, field: string, value: string | number) {
     const updated = editingCategories.map((cat, i) => {
       if (i === index) return { ...cat, [field]: value }
       return cat
@@ -143,7 +145,7 @@ export default function ScoringPage() {
 
     // Auto-set key from label (sanitized)
     if (field === "label") {
-      const key = value.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "")
+      const key = (value as string).toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "")
       if (key) {
         const keyUpdated = updated.map((cat, i) => {
           if (i === index) return { ...cat, key }
@@ -165,6 +167,10 @@ export default function ScoringPage() {
       }
       if (!cat.key.trim()) {
         toast.error("All categories must have a key")
+        return
+      }
+      if (cat.maxMarks < 1) {
+        toast.error("Each category must have a max of at least 1")
         return
       }
     }
@@ -198,13 +204,15 @@ export default function ScoringPage() {
     value: number,
   ) {
     if (!token || !committeeId) return
+    const catDef = categories.find((c) => c.key === category)
+    const maxMarks = catDef?.maxMarks ?? 100
     try {
       await setScore({
         token,
         delegateId: delegateId as any,
         committeeId: committeeId as any,
         category,
-        score: Math.min(100, Math.max(0, value)),
+        score: Math.min(maxMarks, Math.max(0, value)),
       })
       toast.success("Score updated")
     } catch (err: any) {
@@ -221,6 +229,11 @@ export default function ScoringPage() {
   function catIcon(key: string): string {
     const cat = categories.find((c) => c.key === key)
     return cat?.icon ?? "ri-star-line"
+  }
+
+  function catMax(key: string): number {
+    const cat = categories.find((c) => c.key === key)
+    return cat?.maxMarks ?? 100
   }
 
   return (
@@ -247,7 +260,7 @@ export default function ScoringPage() {
             </SelectContent>
           </Select>
         )}
-        {isChair && (
+        {(isChair || canViewAllCommittees) && committeeId && (
           <Dialog open={schemeOpen} onOpenChange={setSchemeOpen}>
             <DialogTrigger
               render={
@@ -262,20 +275,30 @@ export default function ScoringPage() {
                 <DialogTitle>Edit Marking Scheme</DialogTitle>
               </DialogHeader>
               <p className="text-sm text-muted-foreground">
-                Customize the scoring categories for your committee. Changes sync
-                automatically between Chair and Vice Chair.
+                Customize the scoring categories and max marks per category for this committee. Changes are per committee only.
               </p>
               <div className="space-y-3">
                 {editingCategories.map((cat, i) => (
                   <div key={cat.key} className="flex items-start gap-2 rounded-lg border p-3">
                     <div className="flex-1 space-y-2">
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <Label className="text-xs">Label</Label>
                           <Input
                             value={cat.label}
                             onChange={(e) => updateCategory(i, "label", e.target.value)}
                             placeholder="Category name"
+                            className="h-8 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Max Marks</Label>
+                          <Input
+                            type="number"
+                            value={cat.maxMarks}
+                            onChange={(e) => updateCategory(i, "maxMarks", parseInt(e.target.value) || 1)}
+                            placeholder="100"
+                            min={1}
                             className="h-8 text-sm"
                           />
                         </div>
@@ -341,6 +364,7 @@ export default function ScoringPage() {
                       <div className="flex items-center justify-center gap-1">
                         <i className={c.icon} />
                         <span className="text-xs">{c.label}</span>
+                        <span className="text-xs text-muted-foreground">/{c.maxMarks}</span>
                       </div>
                     </th>
                   ))}
@@ -365,7 +389,7 @@ export default function ScoringPage() {
                               type="number"
                               defaultValue={val}
                               min="0"
-                              max="100"
+                              max={c.maxMarks}
                               className="h-8 w-16 rounded-md border bg-background px-2 text-center text-sm tabular-nums"
                               onBlur={(e) => {
                                 const newVal = parseInt(e.target.value)
@@ -388,7 +412,7 @@ export default function ScoringPage() {
                     })}
                     <td className="px-4 py-2.5 text-center">
                       <span className="font-bold">{d.total}</span>
-                      <span className="text-xs text-muted-foreground"> /{categories.length * 100}</span>
+                      <span className="text-xs text-muted-foreground"> /{d.totalPossible ?? categories.reduce((sum, c) => sum + c.maxMarks, 0)}</span>
                     </td>
                   </tr>
                 ))}
@@ -405,7 +429,7 @@ export default function ScoringPage() {
           {categories.length === 0 && (
             <div className="py-6 text-center text-muted-foreground">
               No scoring categories configured yet.
-              {isChair && " Click Edit Marking Scheme above to add categories."}
+              {(isChair || canViewAllCommittees) && " Click Edit Marking Scheme above to add categories."}
             </div>
           )}
         </TabsContent>
@@ -431,7 +455,7 @@ export default function ScoringPage() {
                       return (
                         <div key={c.key} className="text-center">
                           <p className="text-xs text-muted-foreground">{c.label}</p>
-                          <p className="font-medium">{val}</p>
+                          <p className="font-medium">{val}/{c.maxMarks}</p>
                         </div>
                       )
                     })}

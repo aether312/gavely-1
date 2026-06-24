@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog"
 import { toast } from "sonner"
 import { useState } from "react"
+import { useSearchParams } from "next/navigation"
 
 const MOTION_TYPES = [
   "Open GSL",
@@ -40,7 +41,10 @@ const MOTION_TYPES = [
 export default function MotionsPage() {
   const token = useToken()
   const { user } = useAuth()
-  const committeeId = user?.committee?._id
+  const searchParams = useSearchParams()
+  const isAdmin = user?.role === "super_admin" || user?.role === "secretariat"
+  // Allow super_admin/secretariat to override committee via search param
+  const committeeId = (isAdmin && searchParams.get("committeeId")) || user?.committee?._id
 
   const [selectedSession, setSelectedSession] = useState<string>("")
   const [open, setOpen] = useState(false)
