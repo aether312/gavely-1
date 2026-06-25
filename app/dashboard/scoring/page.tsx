@@ -249,7 +249,12 @@ export default function ScoringPage() {
         {canViewAllCommittees && (
           <Select value={selectedCommitteeId} onValueChange={(value) => setSelectedCommitteeId(value ?? "")}>
             <SelectTrigger className="w-64">
-              <SelectValue placeholder="Select committee" />
+              <SelectValue>
+                {selectedCommitteeId && committees
+                  ? (() => { const c = committees.find((c: any) => c._id === selectedCommitteeId); return c ? c.shortName : null })()
+                  : null}
+                {!selectedCommitteeId && <span className="text-muted-foreground">Select committee</span>}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {committees?.map((committee: any) => (

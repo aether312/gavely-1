@@ -177,7 +177,12 @@ export default function OCPage() {
                 <Label>Committee</Label>
                 <Select value={selectedCommittee} onValueChange={(v) => setSelectedCommittee(v ?? "")}>
                   <SelectTrigger className="w-48">
-                    <SelectValue placeholder="Select committee..." />
+                    <SelectValue>
+                      {selectedCommittee && committees
+                        ? (() => { const c = committees.find((c: any) => c._id === selectedCommittee); return c ? c.shortName : null })()
+                        : null}
+                      {!selectedCommittee && <span className="text-muted-foreground">Select committee...</span>}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {committees?.map((c: any) => (
@@ -285,7 +290,12 @@ export default function OCPage() {
                     <Label>Committee</Label>
                     <Select value={delegateForm.committeeId} onValueChange={(v) => setDelegateForm({ ...delegateForm, committeeId: v ?? "" })}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select committee..." />
+                        <SelectValue>
+                          {delegateForm.committeeId && committees
+                            ? (() => { const c = committees.find((c: any) => c._id === delegateForm.committeeId); return c ? c.shortName : null })()
+                            : null}
+                          {!delegateForm.committeeId && <span className="text-muted-foreground">Select committee...</span>}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {committees?.map((c: any) => (
