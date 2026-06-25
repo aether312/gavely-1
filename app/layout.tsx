@@ -1,5 +1,6 @@
 import { Geist_Mono, Inter } from "next/font/google"
 
+// MISMUN — Meru International School Model United Nations
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ConvexProvider } from "@/providers/convex-provider"
