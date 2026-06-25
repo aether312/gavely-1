@@ -20,7 +20,7 @@ export const getSecretariatOverview = query({
           .collect(),
       ])
 
-    const totalDelegates = delegates.length
+    const totalDelegates = users.filter((u) => u.role === "delegate").length
     const activeCommittees = committees.filter((c) => c.isActive).length
     const totalSpeeches = allSpeeches.length
     const totalSpeakingTime = allSpeeches.reduce((sum, s) => sum + s.duration, 0)

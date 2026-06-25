@@ -11,7 +11,7 @@ async function hashPassword(password: string): Promise<string> {
 
 export const seedOC = internalMutation({
   handler: async (ctx) => {
-    const ocHash = await hashPassword("oc123")
+    const ocHash = await hashPassword("mismun2026")
     const chairHash = await hashPassword("chair123")
     const delegateHash = await hashPassword("delegate123")
 
@@ -86,11 +86,11 @@ export const seedOC = internalMutation({
 
     // ─── Seed all OC members from the PDF ──────────────────────
     const ocMembers = [
-      { name: "Gurgeet",       username: "gurgeet",       committeeId: hccId },
-      { name: "Rithwik",       username: "rithwik",       committeeId: fiaId },
+      { name: "Gurgeet",       username: "gurgeet_oc",    committeeId: hccId },
+      { name: "Rithwik",       username: "rithwik_oc",    committeeId: fiaId },
       { name: "Shruti",        username: "shruti_oc",     committeeId: fiaId },
-      { name: "Yashasvi",      username: "yashasvi",      committeeId: hccId },
-      { name: "Zoowariya",     username: "zoowariya",     committeeId: jcc2Id },
+      { name: "Yashasvi",      username: "yashasvi_oc",   committeeId: hccId },
+      { name: "Zoowariya",     username: "zoowariya_oc",  committeeId: jcc2Id },
       { name: "Amina",         username: "amina_oc",      committeeId: jcc1Id },
       { name: "Arohi",         username: "arohi_oc",      committeeId: unscId },
       { name: "Ishitha",       username: "ishitha_oc",    committeeId: jcc2Id },
@@ -106,7 +106,7 @@ export const seedOC = internalMutation({
       { name: "Naisha",        username: "naisha_oc",     committeeId: ipId },
       { name: "Reshmi",        username: "reshmi_oc",     committeeId: disecId },
       { name: "Sarah",         username: "sarah_oc",      committeeId: ipId },
-      { name: "Devi Akshaya",  username: "devi_akshaya",  committeeId: nptId },
+      { name: "Devi Akshaya",  username: "devi_akshaya_oc", committeeId: nptId },
       { name: "Akshara",       username: "akshara_oc",    committeeId: nptId },
       { name: "Mrinmayi",      username: "mrinmayi_oc",   committeeId: unhrcId },
       { name: "Samriddhi",     username: "samriddhi_oc",  committeeId: fiaId },

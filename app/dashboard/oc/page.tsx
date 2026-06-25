@@ -29,13 +29,13 @@ export default function OCPage() {
   const token = useToken()
   const { user } = useAuth()
 
-  const isHeadOC = user?.role === "head_oc"
-  const isOC = user?.role === "organizing_committee" || isHeadOC
+  const canManageOC = user?.role === "head_oc" || user?.role === "super_admin" || user?.role === "secretariat"
+  const isOC = user?.role === "organizing_committee" || canManageOC
 
   // OC Members (head_oc view)
   const ocMembers = useQuery(
     api.oc.getOCMembers,
-    token && isHeadOC ? { token } : "skip",
+    token && canManageOC ? { token } : "skip",
   )
 
   // My OC committee (oc member view)
@@ -74,7 +74,7 @@ export default function OCPage() {
   // Get all users that could be OC members
   const allUsers = useQuery(
     api.users.list,
-    token && isHeadOC ? { token } : "skip",
+    token && canManageOC ? { token } : "skip",
   )
 
   async function handleAssign() {
@@ -140,8 +140,8 @@ export default function OCPage() {
     }
   }
 
-  // ─── Head OC View ─────────────────────────────────────────
-  if (isHeadOC) {
+  // ─── OC Management View (head_oc, super_admin, secretariat) ──
+  if (canManageOC) {
     return (
       <div className="space-y-6">
         <div>

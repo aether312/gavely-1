@@ -43,7 +43,7 @@ export default function DelegatesPage() {
     countryCode: "",
     committeeId: "",
     uniqueId: "",
-    password: "delegate123",
+    password: "mismun2026",
   })
   const [saving, setSaving] = useState(false)
 
@@ -63,7 +63,7 @@ export default function DelegatesPage() {
       })
       toast.success("Delegate created")
       setOpen(false)
-      setForm({ name: "", country: "", countryCode: "", committeeId: "", uniqueId: "", password: "delegate123" })
+      setForm({ name: "", country: "", countryCode: "", committeeId: "", uniqueId: "", password: "mismun2026" })
     } catch (err: any) {
       toast.error(err.message)
     } finally {

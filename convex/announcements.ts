@@ -76,6 +76,8 @@ export const list = query({
       "chair",
       "vice_chair",
       "delegate",
+      "head_oc",
+      "organizing_committee",
     ])
 
     const announcements = await ctx.db
