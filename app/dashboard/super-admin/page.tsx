@@ -6,8 +6,13 @@ import { useToken } from "@/hooks/use-auth"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { useEffect } from "react"
 
 export default function SuperAdminDashboard() {
+  useEffect(() => {
+    document.title = "Super Admin Dashboard | MISMUN"
+  }, [])
+
   const token = useToken()
   const overview = useQuery(
     api.analytics.getSecretariatOverview,

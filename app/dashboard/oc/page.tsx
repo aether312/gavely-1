@@ -23,7 +23,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 export default function OCPage() {
   const token = useToken()
@@ -31,6 +31,12 @@ export default function OCPage() {
 
   const canManageOC = user?.role === "head_oc" || user?.role === "super_admin" || user?.role === "secretariat"
   const isOC = user?.role === "organizing_committee" || canManageOC
+
+  useEffect(() => {
+    document.title = canManageOC
+      ? "OC Management | MISMUN"
+      : "OC Dashboard | MISMUN"
+  }, [canManageOC])
 
   // OC Members (head_oc view)
   const ocMembers = useQuery(

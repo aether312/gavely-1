@@ -5,11 +5,16 @@ import { api } from "@/convex/_generated/api"
 import { useAuth, useToken } from "@/hooks/use-auth"
 import { useCrisisBuzzer } from "@/hooks/use-crisis-buzzer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 
 export default function ChairDashboard() {
+  useEffect(() => {
+    document.title = "Chair Dashboard | MISMUN"
+  }, [])
+
   const token = useToken()
   const { user } = useAuth()
 

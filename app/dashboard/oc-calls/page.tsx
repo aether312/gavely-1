@@ -7,9 +7,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { toast } from "sonner"
+import { useEffect, useState } from "react"
 
 export default function OCCallsPage() {
+  useEffect(() => {
+    document.title = "OC Calls | MISMUN"
+  }, [])
   const token = useToken()
   const { user } = useAuth()
 
@@ -34,6 +47,14 @@ export default function OCCallsPage() {
 
   const acknowledgeCall = useMutation(api.oc.acknowledgeCall)
   const resolveCall = useMutation(api.oc.resolveCall)
+  const markCallAsDone = useMutation(api.oc.markCallAsDone)
+  const clearOCCalls = useMutation(api.oc.clearOCCalls)
+
+  const canManage = user?.role === "super_admin" || user?.role === "secretariat" || user?.role === "head_oc"
+  const canMarkDone = user?.role === "organizing_committee" || canManage
+
+  const [clearDialogOpen, setClearDialogOpen] = useState(false)
+  const [clearing, setClearing] = useState(false)
 
   const pendingCalls = calls?.filter((c: any) => c.status === "pending") ?? []
   const acknowledgedCalls = calls?.filter((c: any) => c.status === "acknowledged") ?? []
@@ -56,6 +77,33 @@ export default function OCCallsPage() {
       toast.success("Call resolved")
     } catch (err: any) {
       toast.error(err.message)
+    }
+  }
+
+  async function handleMarkAsDone(callId: string) {
+    if (!token) return
+    try {
+      await markCallAsDone({ token, callId: callId as any })
+      toast.success("Marked as done")
+    } catch (err: any) {
+      toast.error(err.message)
+    }
+  }
+
+  async function handleClear(status?: "pending" | "acknowledged" | "resolved") {
+    if (!token) return
+    setClearing(true)
+    try {
+      const result = await clearOCCalls({
+        token,
+        status: status as any,
+      })
+      toast.success(`Cleared ${result.deleted} call(s)`)
+      setClearDialogOpen(false)
+    } catch (err: any) {
+      toast.error(err.message)
+    } finally {
+      setClearing(false)
     }
   }
 
@@ -95,16 +143,32 @@ export default function OCCallsPage() {
           <div className="flex shrink-0 items-center gap-2">
             <StatusBadge status={call.status} />
             {call.status === "pending" && (
-              <Button size="xs" onClick={() => handleAcknowledge(call._id)}>
-                <i className="ri-check-line mr-1" />
-                Acknowledge
-              </Button>
+              <>
+                <Button size="xs" onClick={() => handleAcknowledge(call._id)}>
+                  <i className="ri-check-line mr-1" />
+                  Acknowledge
+                </Button>
+                {canMarkDone && (
+                  <Button size="xs" variant="outline" onClick={() => handleMarkAsDone(call._id)}>
+                    <i className="ri-check-double-line mr-1" />
+                    Mark Done
+                  </Button>
+                )}
+              </>
             )}
             {call.status === "acknowledged" && (
-              <Button size="xs" variant="secondary" onClick={() => handleResolve(call._id)}>
-                <i className="ri-check-double-line mr-1" />
-                Resolve
-              </Button>
+              <>
+                <Button size="xs" variant="secondary" onClick={() => handleResolve(call._id)}>
+                  <i className="ri-check-double-line mr-1" />
+                  Resolve
+                </Button>
+                {canMarkDone && (
+                  <Button size="xs" variant="outline" onClick={() => handleMarkAsDone(call._id)}>
+                    <i className="ri-check-line mr-1" />
+                    Mark Done
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -148,6 +212,65 @@ export default function OCCallsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Clear calls — admin only */}
+      {canManage && (
+        <Dialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
+          <DialogTrigger render={
+            <Button variant="outline" size="sm" className="text-destructive">
+              <i className="ri-delete-bin-line mr-1" />
+              Clear Calls
+            </Button>
+          } />
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Clear OC Calls</DialogTitle>
+              <DialogDescription>
+                Choose which calls to clear. This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={clearing}
+                onClick={() => handleClear("resolved")}
+              >
+                Clear Resolved ({resolvedCalls.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={clearing}
+                onClick={() => handleClear("acknowledged")}
+              >
+                Clear Acknowledged ({acknowledgedCalls.length})
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={clearing}
+                onClick={() => handleClear("pending")}
+              >
+                Clear Pending ({pendingCalls.length})
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={clearing}
+                onClick={() => handleClear()}
+              >
+                {clearing ? "Clearing..." : `Clear All (${calls?.length ?? 0})`}
+              </Button>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setClearDialogOpen(false)}>
+                Cancel
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
 
       <Tabs defaultValue="pending">
         <TabsList>

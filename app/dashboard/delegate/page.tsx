@@ -17,9 +17,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { toast } from "sonner"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 export default function DelegateDashboard() {
+  useEffect(() => {
+    document.title = "Delegate Portal | MISMUN"
+  }, [])
   const token = useToken()
   const { user } = useAuth()
 
