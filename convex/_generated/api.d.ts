@@ -15,6 +15,7 @@ import type * as auth from "../auth.js";
 import type * as committees from "../committees.js";
 import type * as conferenceSessions from "../conferenceSessions.js";
 import type * as crisis from "../crisis.js";
+import type * as crons from "../crons.js";
 import type * as delegates from "../delegates.js";
 import type * as migrateFromExcel from "../migrateFromExcel.js";
 import type * as motions from "../motions.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   committees: typeof committees;
   conferenceSessions: typeof conferenceSessions;
   crisis: typeof crisis;
+  crons: typeof crons;
   delegates: typeof delegates;
   migrateFromExcel: typeof migrateFromExcel;
   motions: typeof motions;

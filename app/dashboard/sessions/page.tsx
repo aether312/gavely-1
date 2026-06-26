@@ -6,6 +6,7 @@ import { useToken } from "@/hooks/use-auth"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { useState } from "react"
 import {
   Dialog,
@@ -18,10 +19,62 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 
+function CommitteeCheckboxes({
+  committees,
+  selected,
+  onChange,
+}: {
+  committees: { _id: string; shortName: string; name: string }[] | undefined
+  selected: string[]
+  onChange: (ids: string[]) => void
+}) {
+  function toggle(id: string) {
+    if (selected.includes(id)) {
+      onChange(selected.filter((x) => x !== id))
+    } else {
+      onChange([...selected, id])
+    }
+  }
+
+  if (!committees || committees.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">No committees available</p>
+    )
+  }
+
+  return (
+    <div className="rounded-lg border">
+      <ScrollArea className="max-h-48">
+        <div className="space-y-1 p-2">
+          {committees.map((c) => (
+            <label
+              key={c._id}
+              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted has-[:checked]:bg-primary/5"
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(c._id)}
+                onChange={() => toggle(c._id)}
+                className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
+              />
+              <span className="font-medium">{c.shortName}</span>
+              <span className="text-xs text-muted-foreground">— {c.name}</span>
+            </label>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  )
+}
+
 export default function SessionsPage() {
   const token = useToken()
   const sessions = useQuery(
     api.conferenceSessions.list,
+    token ? { token } : "skip",
+  )
+  const committees = useQuery(
+    api.committees.list,
     token ? { token } : "skip",
   )
   const createSession = useMutation(api.conferenceSessions.create)
@@ -34,6 +87,7 @@ export default function SessionsPage() {
     startTime: "",
     endTime: "",
   })
+  const [formCommitteeIds, setFormCommitteeIds] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -43,6 +97,7 @@ export default function SessionsPage() {
     startTime: "",
     endTime: "",
   })
+  const [editCommitteeIds, setEditCommitteeIds] = useState<string[]>([])
   const [editSaving, setEditSaving] = useState(false)
 
   async function handleCreate(e: React.FormEvent) {
@@ -60,10 +115,12 @@ export default function SessionsPage() {
         date: form.date,
         startTime: form.startTime,
         endTime: form.endTime || undefined,
+        committeeIds: formCommitteeIds.length > 0 ? (formCommitteeIds as any) : undefined,
       })
       toast.success("Session created")
       setOpen(false)
       setForm({ name: "", date: "", startTime: "", endTime: "" })
+      setFormCommitteeIds([])
     } catch (err: any) {
       toast.error(err.message)
     } finally {
@@ -87,6 +144,7 @@ export default function SessionsPage() {
         date: editForm.date,
         startTime: editForm.startTime,
         endTime: editForm.endTime || undefined,
+        committeeIds: editCommitteeIds.length > 0 ? (editCommitteeIds as any) : [],
       })
       toast.success("Session updated")
       setEditOpen(false)
@@ -118,10 +176,16 @@ export default function SessionsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Conference Sessions</h1>
           <p className="text-sm text-muted-foreground">
-            Manage conference time slots
+            Manage conference time slots and assign them to committees
           </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+          open={open}
+          onOpenChange={(v) => {
+            setOpen(v)
+            if (!v) setFormCommitteeIds([])
+          }}
+        >
           <DialogTrigger render={<Button size="sm" />}>
               <i className="ri-add-line mr-1" />
               Add Session
@@ -163,6 +227,17 @@ export default function SessionsPage() {
                   onChange={(e) => setForm({ ...form, endTime: e.target.value })}
                 />
               </div>
+              <div className="space-y-2">
+                <Label>Assign to Committees</Label>
+                <p className="text-xs text-muted-foreground">
+                  Select which committees this session applies to
+                </p>
+                <CommitteeCheckboxes
+                  committees={committees}
+                  selected={formCommitteeIds}
+                  onChange={setFormCommitteeIds}
+                />
+              </div>
               <Button type="submit" className="w-full" disabled={saving}>
                 {saving ? "Creating..." : "Create Session"}
               </Button>
@@ -172,10 +247,10 @@ export default function SessionsPage() {
       </div>
 
       <div className="grid gap-4">
-        {sessions?.map((s) => (
+        {sessions?.map((s: any) => (
           <Card key={s._id}>
             <CardContent className="flex items-center justify-between py-4">
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-medium">{s.name}</h3>
                   <Badge variant={s.isActive ? "default" : "secondary"}>
@@ -185,8 +260,22 @@ export default function SessionsPage() {
                 <p className="text-sm text-muted-foreground">
                   {s.date} · {s.startTime}{s.endTime ? ` - ${s.endTime}` : ""}
                 </p>
+                {s.committees && s.committees.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {s.committees.map((c: any) => (
+                      <Badge key={c._id} variant="outline" className="text-xs">
+                        {c.shortName}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+                {(!s.committees || s.committees.length === 0) && (
+                  <p className="mt-1 text-xs text-muted-foreground italic">
+                    Not assigned to any committee
+                  </p>
+                )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -198,6 +287,9 @@ export default function SessionsPage() {
                       startTime: s.startTime,
                       endTime: s.endTime ?? "",
                     })
+                    setEditCommitteeIds(
+                      s.committees?.map((c: any) => c._id) ?? [],
+                    )
                     setEditOpen(true)
                   }}
                 >
@@ -258,6 +350,17 @@ export default function SessionsPage() {
                 type="time"
                 value={editForm.endTime}
                 onChange={(e) => setEditForm({ ...editForm, endTime: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Assign to Committees</Label>
+              <p className="text-xs text-muted-foreground">
+                Select which committees this session applies to
+              </p>
+              <CommitteeCheckboxes
+                committees={committees}
+                selected={editCommitteeIds}
+                onChange={setEditCommitteeIds}
               />
             </div>
             <Button type="submit" className="w-full" disabled={editSaving}>

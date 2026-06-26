@@ -228,6 +228,15 @@ export default defineSchema({
     .index("by_crisis_committee", ["crisisCommitteeId"])
     .index("by_status", ["status"]),
 
+  // ─── Committee Sessions (which committees are assigned to which sessions) ──
+  committeeSessions: defineTable({
+    committeeId: v.id("committees"),
+    sessionId: v.id("conferenceSessions"),
+  })
+    .index("by_committee", ["committeeId"])
+    .index("by_session", ["sessionId"])
+    .index("by_committee_session", ["committeeId", "sessionId"]),
+
   // ─── OC Assignments (which OC member is assigned to which committee) ──
   ocAssignments: defineTable({
     userId: v.id("users"),
