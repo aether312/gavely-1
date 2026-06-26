@@ -6,7 +6,7 @@ import { useToken } from "@/hooks/use-auth"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { MultiSelect } from "@/components/ui/multi-select"
 import { useState } from "react"
 import {
   Dialog,
@@ -18,54 +18,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
-
-function CommitteeCheckboxes({
-  committees,
-  selected,
-  onChange,
-}: {
-  committees: { _id: string; shortName: string; name: string }[] | undefined
-  selected: string[]
-  onChange: (ids: string[]) => void
-}) {
-  function toggle(id: string) {
-    if (selected.includes(id)) {
-      onChange(selected.filter((x) => x !== id))
-    } else {
-      onChange([...selected, id])
-    }
-  }
-
-  if (!committees || committees.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">No committees available</p>
-    )
-  }
-
-  return (
-    <div className="rounded-lg border">
-      <ScrollArea className="max-h-56">
-        <div className="space-y-1 p-2">
-          {committees.map((c) => (
-            <label
-              key={c._id}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted has-[:checked]:bg-primary/5"
-            >
-              <input
-                type="checkbox"
-                checked={selected.includes(c._id)}
-                onChange={() => toggle(c._id)}
-                className="h-4 w-4 rounded border-gray-300 text-primary accent-primary"
-              />
-              <span className="font-medium">{c.shortName}</span>
-              <span className="text-xs text-muted-foreground">— {c.name}</span>
-            </label>
-          ))}
-        </div>
-      </ScrollArea>
-    </div>
-  )
-}
 
 export default function SessionsPage() {
   const token = useToken()
@@ -79,6 +31,12 @@ export default function SessionsPage() {
   )
   const createSession = useMutation(api.conferenceSessions.create)
   const updateSession = useMutation(api.conferenceSessions.update)
+
+  const committeeOptions = committees?.map((c: any) => ({
+    _id: c._id,
+    label: c.shortName,
+    secondary: c.name,
+  }))
 
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({
@@ -190,7 +148,7 @@ export default function SessionsPage() {
               <i className="ri-add-line mr-1" />
               Add Session
           </DialogTrigger>
-          <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Create Session</DialogTitle>
             </DialogHeader>
@@ -229,13 +187,12 @@ export default function SessionsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Assign to Committees</Label>
-                <p className="text-xs text-muted-foreground">
-                  Select which committees this session applies to
-                </p>
-                <CommitteeCheckboxes
-                  committees={committees}
+                <MultiSelect
+                  options={committeeOptions}
                   selected={formCommitteeIds}
                   onChange={setFormCommitteeIds}
+                  placeholder="Select committees..."
+                  emptyText="No committees available"
                 />
               </div>
               <Button type="submit" className="w-full" disabled={saving}>
@@ -315,7 +272,7 @@ export default function SessionsPage() {
       </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Session</DialogTitle>
           </DialogHeader>
@@ -354,13 +311,12 @@ export default function SessionsPage() {
             </div>
             <div className="space-y-2">
               <Label>Assign to Committees</Label>
-              <p className="text-xs text-muted-foreground">
-                Select which committees this session applies to
-              </p>
-              <CommitteeCheckboxes
-                committees={committees}
+              <MultiSelect
+                options={committeeOptions}
                 selected={editCommitteeIds}
                 onChange={setEditCommitteeIds}
+                placeholder="Select committees..."
+                emptyText="No committees available"
               />
             </div>
             <Button type="submit" className="w-full" disabled={editSaving}>
