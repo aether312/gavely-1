@@ -168,7 +168,12 @@ export default function OCPage() {
                 <Label>OC Member</Label>
                 <Select value={selectedUser} onValueChange={(v) => setSelectedUser(v ?? "")}>
                   <SelectTrigger className="w-56">
-                    <SelectValue placeholder="Select OC member..." />
+                    <SelectValue>
+                      {selectedUser && ocCandidateUsers
+                        ? (() => { const u = ocCandidateUsers.find((u: any) => u._id === selectedUser); return u ? `${u.name} (${u.username})` : null })()
+                        : null}
+                      {!selectedUser && <span className="text-muted-foreground">Select OC member...</span>}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {ocCandidateUsers?.map((u: any) => (
@@ -241,7 +246,12 @@ export default function OCPage() {
                         }}
                       >
                         <SelectTrigger className="w-36">
-                          <SelectValue placeholder="Committee..." />
+                          <SelectValue>
+                            {m.assignedCommittee?._id && committees
+                              ? (() => { const c = committees.find((c: any) => c._id === m.assignedCommittee._id); return c ? c.shortName : null })()
+                              : null}
+                            {!m.assignedCommittee?._id && <span className="text-muted-foreground">Committee...</span>}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="">Unassign</SelectItem>

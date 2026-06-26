@@ -35,6 +35,15 @@ export default function SessionsPage() {
     endTime: "",
   })
   const [saving, setSaving] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editForm, setEditForm] = useState({
+    name: "",
+    date: "",
+    startTime: "",
+    endTime: "",
+  })
+  const [editSaving, setEditSaving] = useState(false)
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -59,6 +68,33 @@ export default function SessionsPage() {
       toast.error(err.message)
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleEditSession(e: React.FormEvent) {
+    e.preventDefault()
+    if (!token || !editingId) return
+    if (!editForm.name || !editForm.date || !editForm.startTime) {
+      toast.error("Name, date, and start time are required")
+      return
+    }
+    setEditSaving(true)
+    try {
+      await updateSession({
+        token,
+        sessionId: editingId as any,
+        name: editForm.name,
+        date: editForm.date,
+        startTime: editForm.startTime,
+        endTime: editForm.endTime || undefined,
+      })
+      toast.success("Session updated")
+      setEditOpen(false)
+      setEditingId(null)
+    } catch (err: any) {
+      toast.error(err.message)
+    } finally {
+      setEditSaving(false)
     }
   }
 
@@ -150,13 +186,32 @@ export default function SessionsPage() {
                   {s.date} · {s.startTime}{s.endTime ? ` - ${s.endTime}` : ""}
                 </p>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => toggleActive(s._id, s.isActive)}
-              >
-                {s.isActive ? "Deactivate" : "Activate"}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setEditingId(s._id)
+                    setEditForm({
+                      name: s.name,
+                      date: s.date,
+                      startTime: s.startTime,
+                      endTime: s.endTime ?? "",
+                    })
+                    setEditOpen(true)
+                  }}
+                >
+                  <i className="ri-pencil-line mr-1" />
+                  Edit
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => toggleActive(s._id, s.isActive)}
+                >
+                  {s.isActive ? "Deactivate" : "Activate"}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}
@@ -166,6 +221,51 @@ export default function SessionsPage() {
           </div>
         )}
       </div>
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Session</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleEditSession} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Session Name</Label>
+              <Input
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                placeholder="e.g. Day 1 — Morning"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Date</Label>
+              <Input
+                type="date"
+                value={editForm.date}
+                onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Start Time</Label>
+              <Input
+                type="time"
+                value={editForm.startTime}
+                onChange={(e) => setEditForm({ ...editForm, startTime: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>End Time (optional)</Label>
+              <Input
+                type="time"
+                value={editForm.endTime}
+                onChange={(e) => setEditForm({ ...editForm, endTime: e.target.value })}
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={editSaving}>
+              {editSaving ? "Saving..." : "Save Changes"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
