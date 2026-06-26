@@ -44,7 +44,7 @@ function CommitteeCheckboxes({
 
   return (
     <div className="rounded-lg border">
-      <ScrollArea className="max-h-48">
+      <ScrollArea className="max-h-56">
         <div className="space-y-1 p-2">
           {committees.map((c) => (
             <label
@@ -190,7 +190,7 @@ export default function SessionsPage() {
               <i className="ri-add-line mr-1" />
               Add Session
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Create Session</DialogTitle>
             </DialogHeader>
@@ -315,7 +315,7 @@ export default function SessionsPage() {
       </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Session</DialogTitle>
           </DialogHeader>
